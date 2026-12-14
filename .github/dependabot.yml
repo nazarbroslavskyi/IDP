@@ -1,0 +1,28 @@
+# .github/dependabot.yml
+version: 2
+
+updates:
+  # Python dependencies (pyproject.toml + uv.lock)
+  - package-ecosystem: "uv"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5   # max open PRs (security updates not counted)
+    groups:                       # first matching group wins
+      dev-dependencies:           # all dev tool updates in one PR
+        dependency-type: "development"
+        patterns: ["*"]
+      prod-minor-patch:           # safe runtime updates in one PR; majors get separate PRs
+        dependency-type: "production"
+        update-types: ["minor", "patch"]
+    cooldown:
+      default-days: 7             # skip releases younger than 7 days
+
+  # GitHub Actions versions in .github/workflows/
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    groups:
+      actions:                    # all action updates in one PR
+        patterns: ["*"]
