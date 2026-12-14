@@ -1,0 +1,35 @@
+default_install_hook_types: [pre-commit]
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: trailing-whitespace      # strips trailing whitespace
+      - id: end-of-file-fixer        # ensures files end with a newline
+      - id: mixed-line-ending
+        args: [--fix=lf]             # normalizes CRLF to LF
+      - id: check-yaml               # validates YAML syntax
+      - id: check-toml               # validates TOML syntax
+      - id: check-merge-conflict     # blocks leftover <<<<<<< markers
+      - id: check-added-large-files  # blocks large files from being committed
+      - id: detect-private-key       # blocks private keys from being committed
+
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.16.8
+    hooks:
+      - id: ruff-check
+        args: [--fix]                # lints and auto-fixes Python code
+      - id: ruff-format
+  - repo: https://github.com/astral-sh/uv-pre-commit
+    rev: 0.12.15
+    hooks:
+      - id: uv-lock                  # keeps uv.lock in sync with pyproject.toml
+
+  - repo: local
+    hooks:
+      - id: pyright
+        name: pyright
+        entry: uv run pyright
+        language: system
+        types: [python]
+        pass_filenames: false
