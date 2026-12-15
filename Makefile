@@ -1,7 +1,7 @@
 .DEFAULT_GOAL := help
 SHELL := bash
 
-.PHONY: help install dev lint format typecheck hooks audit
+.PHONY: help install dev test lint format typecheck hooks audit
 
 APP_PATH := src/helpdesk/main.py
 
@@ -14,6 +14,9 @@ install: ## Install dependencies and git hooks (run once after clone)
 
 dev: ## Run the dev server with auto-reload
 	uv run fastapi dev $(APP_PATH)
+
+test: ## Run the test suite
+	uv run pytest
 
 lint: ## Check code style and errors (no changes)
 	uv run ruff check .
