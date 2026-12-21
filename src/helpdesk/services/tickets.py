@@ -1,6 +1,7 @@
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, replace
 
+from helpdesk.core.decorators import log_duration
 from helpdesk.domain.errors import InvalidStatusTransitionError, TicketNotFoundError
 from helpdesk.domain.models import Comment, Ticket, TicketPriority, TicketStatus, utc_now
 from helpdesk.repositories.base import CommentRepository, TicketRepository
@@ -39,6 +40,7 @@ class TicketService:
         self._tickets = tickets
         self._comments = comments
 
+    @log_duration
     def create(self, data: TicketCreate) -> Ticket:
         return self._tickets.add(
             title=data.title,
@@ -54,27 +56,32 @@ class TicketService:
             raise TicketNotFoundError(ticket_id)
         return ticket
 
+    @log_duration
     def list_tickets(
         self, filters: TicketFilters, *, limit: int, offset: int
     ) -> tuple[list[Ticket], int]:
         return paginate(self._filter(filters), limit=limit, offset=offset)
 
+    @log_duration
     def update(self, ticket_id: int, data: TicketUpdate) -> Ticket:
         ticket = self.get(ticket_id)
         changes = data.model_dump(exclude_unset=True)
         return self._tickets.save(replace(ticket, **changes, updated_at=utc_now()))
 
+    @log_duration
     def change_status(self, ticket_id: int, new_status: TicketStatus) -> Ticket:
         ticket = self.get(ticket_id)
         if not ticket.can_transition_to(new_status):
             raise InvalidStatusTransitionError(ticket.status, new_status)
         return self._tickets.save(replace(ticket, status=new_status, updated_at=utc_now()))
 
+    @log_duration
     def delete(self, ticket_id: int) -> None:
         if not self._tickets.delete(ticket_id):
             raise TicketNotFoundError(ticket_id)
         self._comments.delete_for_ticket(ticket_id)
 
+    @log_duration
     def add_comment(self, ticket_id: int, data: CommentCreate) -> Comment:
         self.get(ticket_id)  # 404 if the ticket does not exist
         return self._comments.add(

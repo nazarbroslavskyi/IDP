@@ -4,6 +4,7 @@ from fastapi import FastAPI
 from pydantic import BaseModel
 
 from helpdesk import __version__
+from helpdesk.api.errors import register_exception_handlers
 from helpdesk.api.routes import tickets
 from helpdesk.core.config import get_settings
 from helpdesk.core.logging_setup import configure_logging
@@ -17,6 +18,7 @@ app = FastAPI(title=settings.app_name, version=__version__, debug=settings.debug
 app.state.ticket_repository = InMemoryTicketRepository()
 app.state.comment_repository = InMemoryCommentRepository()
 app.include_router(tickets.router, prefix="/api/v1")
+register_exception_handlers(app)
 
 logger = logging.getLogger(__name__)
 
