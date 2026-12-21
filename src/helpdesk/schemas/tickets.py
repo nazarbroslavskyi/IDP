@@ -100,3 +100,18 @@ class CommentRead(BaseModel):
     body: str
     is_internal: bool
     created_at: datetime
+
+
+class TicketStatusChange(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    status: TicketStatus
+
+
+class Page[T](BaseModel):
+    """One page of a list plus the total number of matching items."""
+
+    items: list[T]
+    total: int
+    limit: int
+    offset: int

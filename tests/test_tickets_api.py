@@ -47,13 +47,16 @@ def test_get_missing_ticket_returns_404(client: TestClient) -> None:
     assert response.status_code == status.HTTP_404_NOT_FOUND
 
 
-def test_list_tickets(client: TestClient) -> None:
-    create_ticket(client, title="First ticket")
-    create_ticket(client, title="Second ticket")
+def test_list_tickets_is_filtered_and_paginated(client: TestClient) -> None:
+    for i in range(3):
+        create_ticket(client, title=f"VPN ticket {i}", tags=["vpn"])
+    create_ticket(client, title="Printer jam")
 
-    response = client.get(TICKETS_URL)
+    response = client.get(TICKETS_URL, params={"tag": "vpn", "limit": 2, "offset": 1})
 
-    assert [t["title"] for t in response.json()] == ["First ticket", "Second ticket"]
+    body = response.json()
+    assert body["total"] == 3
+    assert [t["title"] for t in body["items"]] == ["VPN ticket 1", "VPN ticket 2"]
 
 
 def test_update_ticket(client: TestClient) -> None:
@@ -77,3 +80,30 @@ def test_delete_ticket(client: TestClient) -> None:
     assert client.delete(url).status_code == status.HTTP_204_NO_CONTENT
     assert client.get(url).status_code == status.HTTP_404_NOT_FOUND
     assert client.delete(url).status_code == status.HTTP_404_NOT_FOUND
+
+
+def test_change_status(client: TestClient) -> None:
+    url = f"{TICKETS_URL}/{create_ticket(client)['id']}/status"
+
+    assert client.post(url, json={"status": "in_progress"}).json()["status"] == "in_progress"
+    assert client.post(url, json={"status": "open"}).status_code == status.HTTP_200_OK
+
+
+def test_invalid_status_change_returns_409(client: TestClient) -> None:
+    url = f"{TICKETS_URL}/{create_ticket(client)['id']}/status"
+
+    response = client.post(url, json={"status": "resolved"})
+
+    assert response.status_code == status.HTTP_409_CONFLICT
+
+
+def test_comments(client: TestClient) -> None:
+    url = f"{TICKETS_URL}/{create_ticket(client)['id']}/comments"
+    comment = {"author": "agent@example.com", "body": "Could you send a screenshot?"}
+
+    created = client.post(url, json=comment)
+    listed = client.get(url)
+
+    assert created.status_code == status.HTTP_201_CREATED
+    assert [c["body"] for c in listed.json()] == [comment["body"]]
+    assert client.get(f"{TICKETS_URL}/999/comments").status_code == status.HTTP_404_NOT_FOUND

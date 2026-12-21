@@ -1,7 +1,7 @@
 import itertools
 from collections.abc import Iterator
 
-from helpdesk.domain.models import Ticket, TicketPriority
+from helpdesk.domain.models import Comment, Ticket, TicketPriority
 
 
 class InMemoryTicketRepository:
@@ -43,3 +43,28 @@ class InMemoryTicketRepository:
 
     def delete(self, ticket_id: int) -> bool:
         return self._tickets.pop(ticket_id, None) is not None
+
+
+class InMemoryCommentRepository:
+    def __init__(self) -> None:
+        self._comments: dict[int, Comment] = {}
+        self._ids = itertools.count(start=1)
+
+    def add(self, *, ticket_id: int, author: str, body: str, is_internal: bool) -> Comment:
+        comment = Comment(
+            id=next(self._ids),
+            ticket_id=ticket_id,
+            author=author,
+            body=body,
+            is_internal=is_internal,
+        )
+        self._comments[comment.id] = comment
+        return comment
+
+    def list_for_ticket(self, ticket_id: int) -> Iterator[Comment]:
+        return (c for c in self._comments.values() if c.ticket_id == ticket_id)
+
+    def delete_for_ticket(self, ticket_id: int) -> None:
+        # Build the id list first: a dict must not change size while it is being iterated.
+        for comment_id in [c.id for c in self._comments.values() if c.ticket_id == ticket_id]:
+            del self._comments[comment_id]

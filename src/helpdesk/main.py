@@ -7,14 +7,15 @@ from helpdesk import __version__
 from helpdesk.api.routes import tickets
 from helpdesk.core.config import get_settings
 from helpdesk.core.logging_setup import configure_logging
-from helpdesk.repositories.in_memory import InMemoryTicketRepository
+from helpdesk.repositories.in_memory import InMemoryCommentRepository, InMemoryTicketRepository
 
 configure_logging()
 settings = get_settings()
 
 app = FastAPI(title=settings.app_name, version=__version__, debug=settings.debug)
-# One repository for the whole app lifetime; handlers get it through api/deps.py.
+# One repository per entity for the whole app lifetime; handlers get them via api/deps.py.
 app.state.ticket_repository = InMemoryTicketRepository()
+app.state.comment_repository = InMemoryCommentRepository()
 app.include_router(tickets.router, prefix="/api/v1")
 
 logger = logging.getLogger(__name__)

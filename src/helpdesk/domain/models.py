@@ -21,6 +21,18 @@ class TicketStatus(StrEnum):
     CLOSED = "closed"
 
 
+# Which statuses a ticket may move to from each status. CLOSED is final.
+ALLOWED_TRANSITIONS: dict[TicketStatus, frozenset[TicketStatus]] = {
+    TicketStatus.OPEN: frozenset({TicketStatus.IN_PROGRESS, TicketStatus.CLOSED}),
+    TicketStatus.IN_PROGRESS: frozenset(
+        {TicketStatus.WAITING_ON_CUSTOMER, TicketStatus.RESOLVED, TicketStatus.OPEN}
+    ),
+    TicketStatus.WAITING_ON_CUSTOMER: frozenset({TicketStatus.IN_PROGRESS, TicketStatus.RESOLVED}),
+    TicketStatus.RESOLVED: frozenset({TicketStatus.CLOSED, TicketStatus.IN_PROGRESS}),
+    TicketStatus.CLOSED: frozenset(),
+}
+
+
 class TicketPriority(StrEnum):
     LOW = "low"
     MEDIUM = "medium"
@@ -44,6 +56,14 @@ class Ticket:
     @property
     def is_closed(self) -> bool:
         return self.status is TicketStatus.CLOSED
+
+    def can_transition_to(self, new_status: TicketStatus) -> bool:
+        return new_status in ALLOWED_TRANSITIONS[self.status]
+
+    def matches(self, text: str) -> bool:
+        """Case-insensitive search in title and description."""
+        needle = text.casefold()
+        return needle in self.title.casefold() or needle in self.description.casefold()
 
 
 @dataclass(slots=True, kw_only=True)
